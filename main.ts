@@ -1,7 +1,11 @@
-// EMBERWING hand-in program (Node 22, standard library only).
+// EMBERWING: Aurora Mail — make.fun entry program (Node 22+, stdlib only).
 // Copies game/ and screenshots/ beside this file to /output (or
 // MAKEFUN_OUTPUT_DIR outside the grader) and writes dossier.json with the
-// vendored make.fun library under the scorer's explicit caps.
+// vendored make.fun library. The game itself is static files under game/:
+// open game/index.html through any static server, no build step, no network.
+//
+// Serve locally:  node serve.ts   then open http://localhost:8080
+// Hand in locally: MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
@@ -20,8 +24,9 @@ if (existsSync(join(here, 'screenshots'))) {
   cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-// The scorer's own caps: at most 4 screenshots of 256 KiB, at most 993
-// entries and 48 MiB under game/, paths at most 1000 bytes.
+// The scorer's caps: only text_max_bytes shapes the bytes; the others refuse
+// an entry the scorer would refuse (more than 4 screenshots or one over
+// 256 KiB, too many/large game files, over-long paths).
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -31,33 +36,28 @@ const caps: DossierCaps = {
 };
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log('EMBERWING handed in: game/, screenshots/ and dossier.json written.');
+  console.log(`dossier.json written to ${join(out, 'dossier.json')}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
 }
 
-/** Every refusal buildDossier would make, with the path over each cap. */
+// ---- dossier refusals: shared block from the make.fun game kits ----
+// Prints every refusal buildDossier would make, each path with the cap it
+// is over, so a local run shows the full list before submitting.
+
 function dossierRefusals(dir: string, root: 'game' | 'app', caps: DossierCaps): string[] {
   const found: string[] = [];
   const n = (v: number): string => v.toLocaleString('en-US');
   const cap = (k: 'max_files' | 'max_bytes' | 'path_max_bytes'): number | undefined =>
     (caps as unknown as Record<string, number | undefined>)[`${root}_${k}`];
   const isDirectory = (path: string): boolean => {
-    try {
-      return lstatSync(path).isDirectory();
-    } catch {
-      return false;
-    }
+    try { return lstatSync(path).isDirectory(); } catch { return false; }
   };
   const listing = (path: string, shown: string) => {
-    try {
-      return readdirSync(path, { withFileTypes: true });
-    } catch {
-      found.push(`dossier: ${shown} cannot be read`);
-      return [];
-    }
+    try { return readdirSync(path, { withFileTypes: true }); }
+    catch { found.push(`dossier: ${shown} cannot be read`); return []; }
   };
 
   const treeDir = join(dir, root);
@@ -84,10 +84,8 @@ function dossierRefusals(dir: string, root: 'game' | 'app', caps: DossierCaps): 
         entries++;
         const top = path.split('/')[0]!;
         const st = lstatSync(join(treeDir, path));
-        if (st.isDirectory()) {
-          directories.push(path);
-          stack.push(path);
-        } else if (st.isFile()) files.push({ path, bytes: st.size });
+        if (st.isDirectory()) { directories.push(path); stack.push(path); }
+        else if (st.isFile()) files.push({ path, bytes: st.size });
         else found.push(`dossier: ${root}/${path} is a symbolic link or special file (${root}/ holds plain files and directories only)`);
         if (rel !== '') under.set(top, (under.get(top) ?? 0) + 1);
       }
@@ -143,11 +141,7 @@ function dossierRefusals(dir: string, root: 'game' | 'app', caps: DossierCaps): 
       }
       const head = Buffer.alloc(8);
       const fd = openSync(path, 'r');
-      try {
-        readSync(fd, head, 0, 8, 0);
-      } finally {
-        closeSync(fd);
-      }
+      try { readSync(fd, head, 0, 8, 0); } finally { closeSync(fd); }
       if (!head.equals(png) && !(head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff)) {
         found.push(`dossier: screenshots/${name} is neither a PNG nor a JPEG (screenshots/ holds only the images: keep a file such as shots.json beside it)`);
       }
@@ -156,14 +150,10 @@ function dossierRefusals(dir: string, root: 'game' | 'app', caps: DossierCaps): 
   return found;
 }
 
-/** The full refusal report printed when buildDossier refuses the entry. */
 function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err: Error): string {
   let found: string[] = [];
-  try {
-    found = dossierRefusals(dir, root, caps);
-  } catch {
-    // A file that went away mid-walk: buildDossier's own words still name it.
-  }
+  try { found = dossierRefusals(dir, root, caps); }
+  catch { /* a file that went away mid-walk: buildDossier's own words still name it */ }
   if (found.length === 0) return `main.ts: no dossier.json written: ${err.message}`;
   return [
     `main.ts: no dossier.json written: buildDossier refuses this entry (${found.length === 1 ? '1 reason' : `${found.length} reasons`}):`,
