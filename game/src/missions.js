@@ -1,150 +1,108 @@
-// The six EMBERWING sorties plus free flight. Each sortie is a list of
-// objectives the game layer walks in order; objective kinds are ring, drop,
-// fire, rescue, beacon, scoop and land. Weather, light and wind differ per
-// sortie so throttle and turn discipline get tested a new way each time.
-
+// Six sorties + free flight. Each sortie is a chain of objectives:
+// ring gates, cargo/water drops, a rescue hover, and a graded landing.
+// Par times and medal thresholds make every sortie replayable.
 export const SORTIES = [
   {
-    id: 'rings', number: 1, name: 'Ring Slalom', palette: 'day',
-    brief: 'Thread eight survey rings around Emberholm. Chain them inside the combo window to multiply the score, then bring her home.',
-    goal: '8 rings, then land at Emberholm',
-    wind: { x: 1.5, z: 0.5, gust: 0.4 }, fuel: 100, parTime: 240,
-    spawn: { x: -900, y: 300, z: 2600, heading: 0, speed: 52, throttle: 0.62, onGround: false, gearDown: false },
-    objectives: [
-      { kind: 'ring', x: -900, y: 300, z: 1500, r: 62, label: 'Ring 1 — over the strip' },
-      { kind: 'ring', x: -350, y: 340, z: 700, r: 58, label: 'Ring 2 — harbour turn' },
-      { kind: 'ring', x: 450, y: 420, z: 250, r: 58, label: 'Ring 3 — climb east' },
-      { kind: 'ring', x: 1050, y: 520, z: -450, r: 55, label: 'Ring 4 — volcano shoulder' },
-      { kind: 'ring', x: 700, y: 430, z: -1250, r: 55, label: 'Ring 5 — ash drift' },
-      { kind: 'ring', x: -250, y: 360, z: -1050, r: 58, label: 'Ring 6 — westbound' },
-      { kind: 'ring', x: -1150, y: 320, z: -250, r: 58, label: 'Ring 7 — Gullrock gate' },
-      { kind: 'ring', x: -1250, y: 280, z: 800, r: 62, label: 'Ring 8 — final gate' },
-      { kind: 'land', label: 'Land at Emberholm Strip 36' },
-    ],
+    id: 1, name: 'Aurora Slalom', tag: '12 rings over the Emberfall road',
+    brief: 'Thread all 12 rings of Route 1 under the aurora. Chain rings without a miss to build your combo multiplier, then put her down at any airfield.',
+    kind: 'rings', route: 0, par: 150, wind: 2, sky: 'dusk',
+    start: { x: -1500, z: -600, y: 420, heading: 0.9 },
   },
   {
-    id: 'cargo', number: 2, name: 'Cargo Drop', palette: 'day',
-    brief: 'Three supply crates for the raft crews. Press B to release — lead the target, mind your altitude, the crate keeps your speed.',
-    goal: 'Drop 3 crates on the rafts, then land',
-    wind: { x: 3.5, z: -1, gust: 0.7 }, fuel: 100, parTime: 300,
-    spawn: { x: -900, y: 380, z: 2400, heading: 0, speed: 50, throttle: 0.6, onGround: false, gearDown: false },
-    objectives: [
-      { kind: 'drop', x: 200, z: 900, r: 95, label: 'Crate 1 — fishing raft' },
-      { kind: 'drop', x: 1500, z: 150, r: 90, label: 'Crate 2 — survey raft' },
-      { kind: 'drop', x: 2650, z: 950, r: 90, label: 'Crate 3 — Tern Atoll raft' },
-      { kind: 'land', label: 'Land at Emberholm Strip 36' },
-    ],
+    id: 2, name: 'Lantern Post', tag: 'Cargo drops to 4 lit villages',
+    brief: 'Four villages are waiting on mail and medicine. Line up the amber splash marker inside each glowing drop zone and press SPACE. Closer to the beacon, more points.',
+    kind: 'cargo', drops: 4, par: 210, wind: 4, sky: 'dusk',
+    start: { x: -2200, z: 400, y: 520, heading: 1.2 },
   },
   {
-    id: 'fire', number: 3, name: 'Fire Water Drop', palette: 'dusk',
-    brief: 'Brush fires on the Cindervale slope. Skim the sea low and slow to scoop a bucket, climb, and press B over the flames. Three fires.',
-    goal: 'Scoop water, douse 3 fires, then land',
-    wind: { x: -2, z: 1.5, gust: 0.9 }, fuel: 100, parTime: 360,
-    spawn: { x: 200, y: 420, z: 600, heading: 0.7, speed: 54, throttle: 0.65, onGround: false, gearDown: false },
-    objectives: [
-      { kind: 'fire', x: 950, y: 300, z: -1050, r: 130, label: 'Fire 1 — lower slope' },
-      { kind: 'fire', x: 1250, y: 470, z: -1350, r: 125, label: 'Fire 2 — pine bench' },
-      { kind: 'fire', x: 1650, y: 560, z: -1750, r: 125, label: 'Fire 3 — high ridge' },
-      { kind: 'land', label: 'Land at Emberholm Strip 36' },
-    ],
+    id: 3, name: 'Emberfall Fireline', tag: 'Water drops on the lava flank',
+    brief: 'Brush fires are crawling down Mount Emberfall. Scoop low over the sea to refill, then douse 3 fire fronts before they reach the village lights.',
+    kind: 'fire', drops: 3, par: 200, wind: 5, sky: 'ember',
+    start: { x: -600, z: 900, y: 560, heading: 0.55 },
   },
   {
-    id: 'rescue', number: 4, name: 'Storm Rescue', palette: 'storm',
-    brief: 'A yacht crew is in a raft off Gullrock, firing flares into the rain. Gusts will shove you around — make a low, slow pass over the raft to winch them up, twice.',
-    goal: 'Two low rescue passes, then land in the storm',
-    wind: { x: 7, z: 3, gust: 2.6 }, fuel: 100, parTime: 300,
-    spawn: { x: -900, y: 340, z: 2200, heading: -0.5, speed: 54, throttle: 0.66, onGround: false, gearDown: false },
-    objectives: [
-      { kind: 'rescue', x: -2150, z: -350, r: 120, label: 'Rescue pass 1 — winch the skipper' },
-      { kind: 'rescue', x: -2400, z: -620, r: 120, label: 'Rescue pass 2 — winch the mate' },
-      { kind: 'land', label: 'Land at Emberholm Strip 36' },
-    ],
+    id: 4, name: 'Storm Rescue', tag: 'Winch a crew off a sinking trawler',
+    brief: 'A trawler is going down in a gust front. Fly the rings to her, slow to a hover over the deck flare, and hold SPACE to winch the crew up. Watch the gusts.',
+    kind: 'rescue', route: 3, par: 190, wind: 11, sky: 'storm',
+    start: { x: 1800, z: -1800, y: 480, heading: -0.7 },
   },
   {
-    id: 'nightmail', number: 5, name: 'Night Mail', palette: 'night',
-    brief: 'The mail run after dark. Hop the four lighthouse beacons by their rotating beams, then fly the lit approach into Emberholm.',
-    goal: '4 beacons, then a night landing',
-    wind: { x: 1, z: -1.5, gust: 0.5 }, fuel: 100, parTime: 420,
-    spawn: { x: -900, y: 420, z: 2400, heading: 0, speed: 52, throttle: 0.6, onGround: false, gearDown: false },
-    objectives: [
-      { kind: 'beacon', x: -2600, z: -900, r: 260, label: 'Beacon 1 — Gullrock Light' },
-      { kind: 'beacon', x: 300, z: -2900, r: 260, label: 'Beacon 2 — Palmshade Light' },
-      { kind: 'beacon', x: 2350, z: -2100, r: 260, label: 'Beacon 3 — Cindervale Light' },
-      { kind: 'beacon', x: 2900, z: 700, r: 260, label: 'Beacon 4 — Tern Light' },
-      { kind: 'land', label: 'Night landing at Emberholm' },
-    ],
+    id: 5, name: 'Night Mail', tag: 'Aurora route, full dark, 12 rings',
+    brief: 'The classic: full dark, aurora overhead, village lights below. Fly Route 5 clean — at night the rings are your only road signs.',
+    kind: 'rings', route: 4, par: 160, wind: 3, sky: 'night',
+    start: { x: -1200, z: -2200, y: 460, heading: 0.35 },
   },
   {
-    id: 'canyon', number: 6, name: 'Canyon Landing', palette: 'dusk',
-    brief: 'Medicine for the Slatefang mine, and their strip is a shelf in a canyon with a crosswind. Two gates to line you up, then put her down short.',
-    goal: '2 canyon gates, land on the Slatefang shelf',
-    wind: { x: 5.5, z: 0.5, gust: 1.4 }, fuel: 100, parTime: 300,
-    spawn: { x: -900, y: 460, z: 2300, heading: -0.35, speed: 54, throttle: 0.64, onGround: false, gearDown: false },
-    objectives: [
-      { kind: 'ring', x: -1450, y: 420, z: 3300, r: 70, label: 'Gate 1 — canyon mouth' },
-      { kind: 'ring', x: -1780, y: 300, z: 3150, r: 62, label: 'Gate 2 — final shelf gate' },
-      { kind: 'land', canyon: true, label: 'Land on the Slatefang shelf strip' },
-    ],
+    id: 6, name: 'Carrier Trap', tag: 'Arrestor landing on CSV Aurora',
+    brief: 'Bring the mail home to the carrier. Fly the approach rings, catch the deck centreline, and trap the wire. Touchdown grade decides your medal.',
+    kind: 'carrier', route: 5, par: 170, wind: 6, sky: 'dusk',
+    start: { x: -4200, z: -4800, y: 420, heading: 0.65 },
   },
 ];
 
 export const FREE_FLIGHT = {
-  id: 'free', number: 0, name: 'Free Flight', palette: 'day',
-  brief: 'No manifest, no clock. The whole archipelago, a full tank, and the volcano smoking on the horizon.',
-  goal: 'Fly anywhere; land when you like',
-  wind: { x: 1.5, z: 0.5, gust: 0.5 }, fuel: 100, parTime: 0,
-  spawn: { x: -900, y: 26, z: 1850, heading: 0, speed: 0, throttle: 0, onGround: true, gearDown: true },
-  objectives: [],
+  id: 0, name: 'Free Flight', tag: '18 islands · 72 rings · no clock',
+  brief: 'The whole archipelago, no objectives. Chase the aurora, buzz the volcano, trap the carrier — the sky is yours.',
+  kind: 'free', par: 0, wind: 3, sky: 'dusk',
+  start: { x: -1800, z: -900, y: 500, heading: 0.8 },
 };
 
-/** Score for one objective by kind, before combo multipliers. */
-export const OBJECTIVE_POINTS = {
-  ring: 1000, drop: 1500, fire: 1800, rescue: 2000, beacon: 800, land: 1200,
-};
-
-/**
- * Final sortie grade from score share, hull, fuel and time.
- * Returns { grade, title } for the debrief stamp.
- */
-export function gradeSortie({ objectivesDone, objectivesTotal, hull, fuel, seconds, parTime, landedGrade }) {
-  const share = objectivesTotal ? objectivesDone / objectivesTotal : 1;
-  let points = share * 55 + (hull / 100) * 20 + (fuel / 100) * 10;
-  if (parTime > 0) points += seconds <= parTime ? 15 : Math.max(0, 15 - (seconds - parTime) / 30);
-  else points += 10;
-  if (landedGrade === 'S') points += 5;
-  if (landedGrade === 'X') points = Math.min(points, 30);
-  if (points >= 92) return { grade: 'S', title: 'Archipelago Legend', points: Math.round(points) };
-  if (points >= 80) return { grade: 'A', title: 'Mail Pilot, First Class', points: Math.round(points) };
-  if (points >= 65) return { grade: 'B', title: 'Steady Hand', points: Math.round(points) };
-  if (points >= 45) return { grade: 'C', title: 'Brought Her Home', points: Math.round(points) };
-  return { grade: 'D', title: 'The Sea Keeps the Receipt', points: Math.round(points) };
+export function sortieById(id) {
+  return SORTIES.find((s) => s.id === id) || FREE_FLIGHT;
 }
 
-/** Pilot logbook in localStorage: best grade and score per sortie. */
-export const LOGBOOK_KEY = 'emberwing-logbook-v1';
-
-export function loadLogbook(storage) {
-  try {
-    const raw = storage?.getItem(LOGBOOK_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
+// Objective chain for a sortie, resolved against the built world.
+export function buildObjectives(sortie, world) {
+  const objs = [];
+  if (sortie.kind === 'rings' || sortie.kind === 'rescue' || sortie.kind === 'carrier') {
+    const route = world.rings.filter((r) => r.route === sortie.route);
+    const take = sortie.kind === 'rings' ? route : route.slice(0, 6);
+    for (const ring of take) objs.push({ type: 'ring', ring, label: `Ring ${ring.index + 1}` });
   }
-}
-
-export function recordLogbook(storage, sortieId, entry) {
-  const book = loadLogbook(storage);
-  const prev = book[sortieId];
-  if (!prev || entry.score > prev.score) book[sortieId] = entry;
-  try { storage?.setItem(LOGBOOK_KEY, JSON.stringify(book)); } catch { /* private mode */ }
-  return book;
-}
-
-/** How many sorties are unlocked: finishing one opens the next. */
-export function unlockedCount(logbook) {
-  let n = 1;
-  for (const sortie of SORTIES) {
-    if (logbook[sortie.id]) n = Math.min(SORTIES.length, sortie.number + 1);
+  if (sortie.kind === 'cargo') {
+    const targets = world.islands.filter((i) => !i.volcano && i.village > 14).slice(0, sortie.drops);
+    for (const isl of targets) {
+      // Shore villages, not the island peak: reachable, visible, landable.
+      const a = isl.id * 2.399; // golden-angle spread around the coast
+      objs.push({
+        type: 'drop',
+        x: isl.x + Math.cos(a) * isl.r * 0.58,
+        z: isl.z + Math.sin(a) * isl.r * 0.58,
+        y: isl.h * 0.16, r: 150, label: `Drop · ${isl.name}`,
+      });
+    }
   }
-  return n;
+  if (sortie.kind === 'fire') {
+    const v = world.islands[0];
+    for (let i = 0; i < sortie.drops; i++) {
+      const a = 0.7 + i * 0.85;
+      objs.push({
+        type: 'drop', fire: true,
+        x: v.x + Math.cos(a) * v.r * 0.52, z: v.z + Math.sin(a) * v.r * 0.52,
+        y: v.h * 0.34, r: 170, label: `Fire front ${i + 1}`,
+      });
+    }
+  }
+  if (sortie.kind === 'rescue') {
+    objs.push({ type: 'rescue', x: -900, z: 1500, y: 60, r: 120, label: 'Trawler · hold SPACE' });
+  }
+  if (sortie.kind === 'carrier') {
+    const c = world.carrier;
+    objs.push({ type: 'land', carrier: true, x: c.x, z: c.z, y: c.y, r: 200, label: 'Trap the wire · CSV Aurora' });
+  } else if (sortie.kind !== 'free') {
+    const f = world.airfields[0];
+    objs.push({ type: 'land', x: f.x, z: f.z, y: f.y, r: 320, label: `Land · ${f.name}` });
+  }
+  return objs;
+}
+
+export function medalFor(score, par, time, landedGrade) {
+  if (score <= 0) return '—';
+  let pts = score;
+  if (par > 0 && time > 0) pts += Math.max(0, (par - time)) * 12;
+  if (landedGrade === 'S') pts += 600; else if (landedGrade === 'A') pts += 350;
+  if (pts >= 5200) return 'S';
+  if (pts >= 3800) return 'A';
+  if (pts >= 2400) return 'B';
+  return 'C';
 }
